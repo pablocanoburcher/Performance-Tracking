@@ -1,17 +1,21 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
+function getSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+}
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req) {
+  const supabase = getSupabase();
   const { searchParams } = new URL(req.url);
   const employeeId = searchParams.get("employee_id");
   const startDate = searchParams.get("start_date");
   const endDate = searchParams.get("end_date");
-  const allEmployees = searchParams.get("all");
 
   let query = supabase
     .from("daily_entries")
@@ -28,6 +32,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
+  const supabase = getSupabase();
   const body = await req.json();
   const { employee_id, calls, appointments, swaps, records_updated, entry_date } = body;
   const date = entry_date || new Date().toISOString().split("T")[0];

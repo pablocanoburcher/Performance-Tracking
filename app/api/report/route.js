@@ -2,17 +2,21 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
+function getSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+}
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
+    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const supabase = getSupabase();
     const { employee_id, employee_name, start_date, end_date } = await req.json();
 
-    // Get this employee's data for the week
     const { data: entries } = await supabase
       .from("daily_entries")
       .select("*")
@@ -21,7 +25,6 @@ export async function POST(req) {
       .lte("entry_date", end_date)
       .order("entry_date");
 
-    // Get team averages for comparison
     const { data: teamEntries } = await supabase
       .from("daily_entries")
       .select("*")
@@ -38,7 +41,6 @@ export async function POST(req) {
     const totalRecords = entries.reduce((s, e) => s + e.records_updated, 0);
     const days = entries.length;
 
-    // Compute team averages per employee
     const teamByEmployee = {};
     (teamEntries || []).forEach((e) => {
       if (!teamByEmployee[e.employee_id]) teamByEmployee[e.employee_id] = { calls: 0, appts: 0, swaps: 0, records: 0, days: 0 };
